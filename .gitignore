@@ -1,0 +1,16 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+inst/doc
+doc/
+Meta/
+/*.tar.gz
+/*.Rcheck/
+scratchpad/
+romeo_sample.html
+romeo_sample.png
+romeo_sample.pdf
+palimpsest.Rcheck/
+palimpsest_*.tar.gz

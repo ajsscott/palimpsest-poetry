@@ -1,0 +1,15 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^README\.Rmd$
+^\.github$
+^\.gitignore$
+^doc$
+^Meta$
+^scratchpad$
+^\.claude$
+^verify\.sh$
+^palimpsest\.Rcheck$
+^palimpsest_.*\.tar\.gz$
+^romeo_sample\.(html|png|pdf)$
+^cran-comments\.md$

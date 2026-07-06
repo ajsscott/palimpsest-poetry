@@ -1,0 +1,150 @@
+---
+title: "Chromatic poems from classic text"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Chromatic poems from classic text}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment  = "#>"
+)
+```
+
+`palimpsest` extracts every occurrence of up to five terms from any
+piece of text and renders them, in order, as a colour-coded poem. This
+vignette walks through the API from bottom to top.
+
+## The primitive
+
+```{r}
+library(palimpsest)
+
+text <- paste(
+  "Two households, both alike in dignity,",
+  "In fair Verona, where we lay our scene,",
+  "From ancient grudge break to new mutiny,",
+  "Where civil blood makes civil hands unclean.",
+  "From forth the fatal loins of these two foes",
+  "A pair of star-cross'd lovers take their life;",
+  sep = "\n"
+)
+
+poem <- match_terms(text, terms = c("blood", "life", "love"))
+poem
+```
+
+`poem` is a `palimpsest` S3 object with three exposed slots:
+
+```{r}
+poem$words     # matched surface forms, in source order
+poem$terms     # canonical term each match belongs to
+poem$palette   # named term -> colour map
+```
+
+`as.character()` returns just the matched words; `format()` returns them
+space-joined:
+
+```{r}
+as.character(poem)
+format(poem)
+```
+
+## Choosing colours
+
+Without a `colors` argument, `auto_palette()` picks a colour-blind-safe
+default whose first two entries mimic the Romeo & Juliet rendering:
+
+```{r}
+auto_palette(5)
+```
+
+Pass your own colours by name or hex:
+
+```{r}
+match_terms(
+  text,
+  terms  = c("blood", "life"),
+  colors = c("darkred", "#005A9C")
+)$palette
+```
+
+## Reading text from anywhere
+
+`read_text()` is a small dispatcher:
+
+```{r}
+read_text("Two roads diverged in a yellow wood.")
+```
+
+Passed a path to an existing file, it reads with `readLines()`. Passed
+`http://` or `https://`, it downloads. Passed an EPUB file, it delegates
+to the `epubr` package. Set `source = "string"` to force literal
+interpretation:
+
+```{r}
+read_text("https://example.com", source = "string")
+```
+
+## Rendering
+
+Three renderers, all taking a `palimpsest` object.
+
+### HTML
+
+```{r}
+html <- render_html(poem, fragment = TRUE, words_per_line = 4L)
+cat(substr(html, 1L, 200L), "...\n")
+```
+
+### PNG (needs ggplot2)
+
+```{r, eval = requireNamespace("ggplot2", quietly = TRUE)}
+p <- render_png(poem, words_per_line = 4L)
+class(p)   # a ggplot object
+```
+
+### PDF (needs rmarkdown + LaTeX)
+
+```r
+render_pdf(poem, file = "poem.pdf", words_per_line = 4L)
+```
+
+## End-to-end
+
+`palimpsest()` chains it all together:
+
+```r
+palimpsest(
+  text   = "https://www.gutenberg.org/cache/epub/1513/pg1513.txt",
+  terms  = c("love", "death"),
+  colors = c("#C00000", "#000000"),
+  output = c(
+    html = "romeo.html",
+    png  = "romeo.png",
+    pdf  = "romeo.pdf"
+  ),
+  words_per_line = 11
+)
+```
+
+## Overlaps and phrases
+
+At the same start position, longer matches win. This is useful when a
+specific phrase should take precedence over one of its parts:
+
+```{r}
+match_terms("true love conquers a love that ends", c("true love", "love"))$words
+```
+
+## Design boundaries
+
+* **Non-matching words are always dropped.** The output is a stream of
+  matches, not annotated text. If you want the whole text with matches
+  highlighted, that is a different problem.
+* **Up to five terms.** The visual metaphor breaks down beyond that.
+* **Whole-word by default.** Turn it off with `whole_word = FALSE` when
+  you want stems like `love`/`lover`/`beloved` all counted.
